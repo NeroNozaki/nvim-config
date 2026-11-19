@@ -13,6 +13,8 @@ if vim.fn.executable 'make' == 1 then table.insert(telescope_plugins, gh 'nvim-t
 -- NOTE: You can install multiple plugins at once
 vim.pack.add(telescope_plugins)
 
+local fb_actions = require "telescope._extensions.file_browser.actions"
+
 -- See `:help telescope` and `:help telescope.setup()`
 require('telescope').setup {
   -- You can put your default mappings / updates / etc. in here
@@ -54,6 +56,10 @@ require('telescope').setup {
       overseer = {
         enabled = true,
       },
+
+      output_pane = {
+        enabled = true,
+      },
     },
 
     file_browser = {
@@ -65,6 +71,12 @@ require('telescope').setup {
       },
 
       git_status = true,
+
+
+      mappings = {
+        ["i"] = {},
+        ["n"] = {},
+      },
     },
   },
 }
@@ -91,11 +103,11 @@ vim.keymap.set('n', '<leader>sg', builtin.live_grep, { desc = '[S]earch by [G]re
 vim.keymap.set('n', '<leader>sd', builtin.diagnostics, { desc = '[S]earch [D]iagnostics' })
 vim.keymap.set('n', '<leader>sr', builtin.resume, { desc = '[S]earch [R]esume' })
 vim.keymap.set('n', '<leader>s.', builtin.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
--- vim.keymap.set('n', '<leader>sc', builtin.commands, { desc = '[S]earch [C]ommands' })
+vim.keymap.set('n', '<leader>sc', builtin.commands, { desc = '[S]earch [C]ommands' })
 vim.keymap.set('n', '<leader>b', builtin.buffers, { desc = 'Find existing [B]uffers' })
 
 -- Telescope cmdline
-vim.api.nvim_set_keymap('n', '<leader>sc', ':Telescope cmdline<CR>', { noremap = true, desc = 'Cmdline' })
+vim.api.nvim_set_keymap('n', '<leader><leader>', ':Telescope cmdline<CR>', { noremap = true, desc = 'Cmdline' })
 
 -- Add Telescope-based LSP pickers when an LSP attaches to a buffer.
 -- If you later switch picker plugins, this is where to update these mappings.

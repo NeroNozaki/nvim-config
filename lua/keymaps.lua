@@ -83,27 +83,17 @@ vim.keymap.set('i', '<C-Del>', '<C-o>dw', { desc = 'Delete next word' })
 vim.api.nvim_create_autocmd({ 'TextYankPost' }, {
   desc = 'Highlight when yanking (copying) text',
   group = vim.api.nvim_create_augroup('kickstart-highlight-yank', { clear = true }),
-  callback = function() vim.hl.on_yank() end,
+  callback = function() vim.hl.hl_op() end,
 })
 
 -- Close windows easier
-vim.keymap.set('n', '<leader>0', '<cmd>hid<CR>', { desc = 'Delete current window' })
-vim.keymap.set('n', '<leader>1', '<cmd>on<CR>', { desc = 'Delete other windows' })
+vim.keymap.set('n', '<leader>0', '<cmd>hid<CR>', { desc = 'Close current window' })
+vim.keymap.set('n', '<leader>1', '<cmd>on<CR>', { desc = 'Close other windows' })
+
+vim.keymap.set('n', '<leader>k', '<cmd>bd<CR>', { desc = '[K]ill current buffer' })
 
 
 vim.keymap.set('n', '-', '<cmd>Oil<CR>')
-
--- 2. Map Ctrl+V to paste in Insert and Command-line modes
-vim.keymap.set({"i", "c"}, "<C-v>", '<C-r>+', { desc = "Paste from system clipboard" })
-
--- 3. Map Ctrl+C to copy (yank) the current selection in Visual mode
-vim.keymap.set("v", "<C-c>", '"+y`>a', { desc = "Copy to system clipboard" })
-
--- 4. Map Ctrl+X to cut in Visual mode
-vim.keymap.set("v", "<C-x>", '"+x`>a', { desc = "Cut to system clipboard" })
-
--- 5. Optional: Map Ctrl+Z for Undo in Normal and Insert modes
-vim.keymap.set("i", "<C-z>", "<cmd>undo<CR>", { desc = "Undo" })
 
 -- Safely remove any custom mapping for Ctrl-v in normal mode,
 -- restoring Neovim's default blockwise-visual behavior.
