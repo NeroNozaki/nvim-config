@@ -36,29 +36,56 @@ vim.api.nvim_create_autocmd('FileType', {
 		local jdtls = require 'jdtls'
 		local jdtls_install = vim.fn.expand '~/.emacs.d/share/eclipse.jdt.ls'
 
-		-- Platform-specific config folder
-		local config_dir = (vim.fn.has 'mac' == 1 and 'config_mac')
-		or (vim.fn.has 'unix' == 1 and 'config_linux')
-		or 'config_win'
-
-		-- One workspace directory per project (required by jdtls)
-		local project_name = vim.fn.fnamemodify(vim.fn.getcwd(), ':p:h:t')
-		local workspace_dir = vim.fn.stdpath 'cache' .. '/jdtls-workspace/' .. project_name
-
-		local launcher_jar = vim.fn.glob(
-			jdtls_install .. '/plugins/org.eclipse.equinox.launcher_1.8.0.v20260804-1928.jar',
-			false,
-			true
-		)[1]
-
 		local root_dir = require('jdtls.setup').find_root {
 			'.git', '.project', '.classpath', 'mvnw', 'gradlew',
 			'pom.xml', 'build.gradle', 'build.gradle.kts',
 			'settings.gradle', 'settings.gradle.kts',
 		}
 
+		-- Platform-specific shared (read-only) configuration folder
+		local config_dir = (vim.fn.has 'mac' == 1 and 'config_mac')
+		or (vim.fn.has 'unix' == 1 and 'config_linux')
+		or 'config_win'
+		local shared_config = jdtls_install .. '/' .. config_dir
+
+		-- One workspace directory per project (required by jdtls).
+		-- Key it off the project root, not the current directory, so opening the
+		-- same project from different subdirectories reuses one workspace.
+		local project_name = vim.fn.fnamemodify(root_dir or vim.fn.getcwd(), ':t')
+		local workspace_dir = vim.fn.stdpath 'cache' .. '/jdtls-workspace/' .. project_name
+
+		-- Keep jdtls' writable configuration area separate from the shared
+		-- (read-only) one. Pointing -configuration directly at the shared config
+		-- corrupts the Eclipse preferences service and breaks diagnostics with
+		-- "NullPointerException ... service is null".
+		local local_config = vim.fn.stdpath 'cache' .. '/jdtls-config/' .. project_name
+
+		local launcher_jar = vim.fn.glob(jdtls_install .. '/plugins/org.eclipse.equinox.launcher_*.jar', false, true)[1]
+		if not launcher_jar then
+			vim.notify('jdtls not found at ' .. jdtls_install, vim.log.levels.ERROR)
+			return
+		end
+
+		-- Register the installed JDK as the default runtime so unmanaged projects
+		-- (no pom/gradle) get the correct compiler compliance. Without this,
+		-- jdtls falls back to an old default and reports newer features (e.g.
+		-- text blocks, records) as errors even though the code compiles fine.
+		local jdk_home = vim.fn.fnamemodify(vim.fn.resolve(vim.fn.exepath 'javac'), ':h:h')
+		local jdk_major = '21'
+		local release_file = jdk_home .. '/release'
+		if vim.fn.filereadable(release_file) == 1 then
+			local release = table.concat(vim.fn.readfile(release_file), '\n')
+			jdk_major = release:match 'JAVA_VERSION="(%d+)' or jdk_major
+		end
+
 		local settings = {
-			java = {},
+			java = {
+				configuration = {
+					runtimes = {
+						{ name = 'JavaSE-' .. jdk_major, path = jdk_home, default = true },
+					},
+				},
+			},
 		}
 
 		local source_paths = project_source_paths(root_dir)
@@ -74,14 +101,17 @@ vim.api.nvim_create_autocmd('FileType', {
 			  '-Declipse.application=org.eclipse.jdt.ls.core.id1',
 			  '-Dosgi.bundles.defaultStartLevel=4',
 			  '-Declipse.product=org.eclipse.jdt.ls.core.product',
-			  '-Dlog.protocol=true',
-			  '-Dlog.level=ALL',
+			  '-Dosgi.checkConfiguration=true',
+			  '-Dosgi.sharedConfiguration.area=' .. shared_config,
+			  '-Dosgi.sharedConfiguration.area.readOnly=true',
+			  '-Dosgi.configuration.cascaded=true',
+			  '-Xms1G',
 			  '-Xmx1g',
 			  '--add-modules=ALL-SYSTEM',
 			  '--add-opens', 'java.base/java.util=ALL-UNNAMED',
 			  '--add-opens', 'java.base/java.lang=ALL-UNNAMED',
-			  '-jar', vim.fn.glob(jdtls_install .. '/plugins/org.eclipse.equinox.launcher_*.jar'),
-			  '-configuration', jdtls_install .. '/' .. config_dir,
+			  '-jar', launcher_jar,
+			  '-configuration', local_config,
 			  '-data', workspace_dir,
 			},
 

@@ -219,4 +219,12 @@ vim.api.nvim_create_autocmd("LspAttach", {
     end,
 })
 
+vim.lsp.config["basedpyright"] = {
+  cmd = { "basedpyright-langserver", "--stdio" },
+  filetypes = { "python" },
+  settings = {},
+}
+
+vim.lsp.enable("basedpyright")
+
 -- vim: ts=2 sts=2 sw=2 et
