@@ -1,6 +1,8 @@
 vim.pack.add { gh "karb94/neoscroll.nvim" }
 
-require('neoscroll').setup({
+local neoscroll = require('neoscroll')
+
+neoscroll.setup({
   mappings = {                 -- Keys to be mapped to their corresponding default scrolling animation
     '<C-u>', '<C-d>',
     '<C-b>', '<C-f>',
@@ -19,4 +21,16 @@ require('neoscroll').setup({
   ignored_events = {           -- Events ignored while scrolling
       'WinScrolled', 'CursorMoved'
   },
+
 })
+
+local scroll = 3
+local duration = 100
+
+vim.keymap.set({ 'n', 'i', 'v' }, '<ScrollWheelUp>', function()
+  neoscroll.scroll(-scroll, { move_cursor = false, duration = duration })
+end)
+
+vim.keymap.set({ 'n', 'i', 'v' }, '<ScrollWheelDown>', function()
+  neoscroll.scroll(scroll, { move_cursor = false, duration = duration })
+end)
