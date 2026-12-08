@@ -12,6 +12,11 @@ vim.g.maplocalleader = ' '
 -- Set to true if you have a Nerd Font installed and selected in the terminal
 vim.g.have_nerd_font = true
 
+if vim.g.neovide then
+  vim.o.guifont = "Lilex Nerd Font:h12"
+  vim.g.neovide_scale_factor = 1.0
+end
+
 -- [[ Setting options ]]
 --  See `:help vim.o`
 -- NOTE: You can change these options as you wish!

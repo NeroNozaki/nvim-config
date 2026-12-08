@@ -11,16 +11,17 @@ gh "nvim-tree/nvim-web-devicons",
 },
 }
 
-vim.keymap.set('n', '<leader>e', '<Cmd>Neotree reveal<CR>', { desc = 'NeoTree reveal', silent = true })
-
-require('neo-tree').setup {
-  filesystem = {
-    window = {
-      mappings = {
-        ['<Esc>'] = 'close_window',
-      },
-    },
-  },
-}
-require("window-picker").setup({})
-
+-- vim.keymap.set('n', '<leader>e', '<Cmd>Neotree reveal<CR>', { desc = 'NeoTree reveal', silent = true })
+--
+-- require('neo-tree').setup {
+--   filesystem = {
+--     window = {
+--       mappings = {
+--         ['<Esc>'] = 'close_window',
+--       },
+--     },
+--   },
+-- }
+--
+-- require("window-picker").setup({})
+--
