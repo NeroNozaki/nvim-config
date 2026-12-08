@@ -107,8 +107,6 @@ local servers = {
   -- But for many setups, the LSP (`rust_analyzer`) will work just fine
   -- rust_analyzer = {},
 
-  stylua = {}, -- Used to format Lua code
-
   -- Special Lua Config, as recommended by neovim help docs
   lua_ls = {
     on_init = function(client)
@@ -141,6 +139,26 @@ local servers = {
       },
     },
   },
+
+  zls = {
+    cmd = { 'zls' },
+    filetypes = { 'zig', 'zir' },
+    root_markers = { 'build.zig', 'build.zig.zon', 'zls.json', '.git' },
+    settings = {},
+  },
+
+  basedpyright = {
+    cmd = { 'basedpyright-langserver', '--stdio' },
+    filetypes = { 'python' },
+    settings = {},
+  },
+
+  nil_ = {
+    cmd = { 'nil' },
+    filetypes = { 'nix' },
+    root_markers = { 'flake.nix', 'flake.lock', '.git' },
+    settings = {},
+  },
 }
 
 vim.pack.add {
@@ -151,7 +169,10 @@ vim.pack.add {
 }
 
 -- Automatically install LSPs and related tools to stdpath for Neovim
-require('mason').setup {}
+-- On NixOS, language servers are installed via Nix (see configuration.nix), so
+-- keep Mason's bin directory at the END of PATH to avoid shadowing them with
+-- Mason's dynamically-linked copies (which the NixOS stub-ld refuses to run).
+require('mason').setup { PATH = 'append' }
 
 -- Translates between nvim-lspconfig server names and mason.nvim package names (e.g. lua_ls <-> lua-language-server)
 require('mason-lspconfig').setup {
@@ -165,7 +186,8 @@ require('mason-lspconfig').setup {
 --    :Mason
 --
 -- You can press `g?` for help in this menu.
-local ensure_installed = vim.tbl_keys(servers or {})
+-- Servers are installed via Nix, so don't let Mason reinstall its own copies.
+local ensure_installed = {}
 vim.list_extend(ensure_installed, {
   -- You can add other tools here that you want Mason to install
 })
@@ -190,22 +212,6 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 
--- zig lsp config
-vim.lsp.config["zls"] = {
-  cmd = { "zls" },
-  filetypes = { "zig", "zir" },
-  root_markers = { "build.zig", "zls.json", ".git" },
-  settings = {
-  },
-}
-
-vim.api.nvim_create_autocmd('FileType', {
-  pattern = 'zig',
-  callback = function()
-    vim.lsp.enable("zls")
-  end,
-})
-
 vim.api.nvim_create_autocmd("LspAttach", {
     callback = function(args)
         local client = vim.lsp.get_client_by_id(args.data.client_id)
@@ -218,13 +224,5 @@ vim.api.nvim_create_autocmd("LspAttach", {
         end
     end,
 })
-
-vim.lsp.config["basedpyright"] = {
-  cmd = { "basedpyright-langserver", "--stdio" },
-  filetypes = { "python" },
-  settings = {},
-}
-
-vim.lsp.enable("basedpyright")
 
 -- vim: ts=2 sts=2 sw=2 et
